@@ -1,15 +1,18 @@
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
+
 from src.repositories.notes import NotesRepository
-from src.schemas.notes import NoteCreate, NoteUpdate, NoteResponse
+from src.schemas.notes import NoteCreate, NoteResponse, NoteUpdate
+
 
 class NotesService:
-
     def __init__(self, db: Session):
         self.db = db
         self.repo = NotesRepository(db)
 
-    def get_all(self,) -> list[NoteResponse]:
+    def get_all(
+        self,
+    ) -> list[NoteResponse]:
         stmt = self.repo.get_all()
         return [NoteResponse.model_validate(note) for note in stmt]
 
@@ -24,8 +27,7 @@ class NotesService:
         self.db.commit()
         return NoteResponse.model_validate(stmt)
 
-    def update(self, note_id: int,
-               payload: NoteUpdate) -> NoteResponse:
+    def update(self, note_id: int, payload: NoteUpdate) -> NoteResponse:
         stmt = self.repo.get_by_id(note_id)
         if payload.title is not None:
             stmt.title = payload.title
@@ -34,23 +36,20 @@ class NotesService:
         self.db.commit()
         return NoteResponse.model_validate(stmt)
 
-    def update_all(self, title: str | None = None,
-                    content: str | None = None) -> int:
+    def update_all(self, title: str | None = None, content: str | None = None) -> None:
         if title is None and content is None:
             raise HTTPException(status_code=422, detail="Nothing to update")
-        stmt = self.repo.update_all(title, content)
+        self.repo.update_all(title, content)
         self.db.commit()
-        return stmt
 
-    def delete_by_id(self, note_id: int):
-        stmt = self.repo.delete_by_id(note_id)
+    def delete_by_id(self, note_id) -> None:
+        self.repo.delete_by_id(note_id)
         self.db.commit()
-        return stmt
 
-    def delete_all(self) -> int:
-        stmt = self.repo.delete_all()
+    def delete_all(self):
+        self.repo.delete_all()
         self.db.commit()
-        return stmt
+
 
 class NotFoundError(Exception):
-        pass
+    pass
